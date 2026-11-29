@@ -257,7 +257,7 @@ const lobbyMsg=t=>{$('room').textContent=t},quiz=()=>false,myName=()=>pf?pf.user
 const need=()=>!sb?'Online is not set up yet: add the Supabase keys to the file.':!pf?'Log in first to play online.':'';
 function showMe(msg){$('spn').textContent=pf?pf.username:'Guest';$('me').textContent=msg||(pf?pf.username+', Elo '+pf.elo:'Log in to play online and earn Elo');$('li').textContent=pf?'Log out':'Log in'}
 let lp=null,recov=0;
-function loadProfile(){return lp=lp||(async()=>{try{if(!sb){$('gate').hidden=true;return showMe()}const{data:{user}}=await sb.auth.getUser();pf=null;
+function loadProfile(){return lp=lp||(async()=>{try{if(!sb){$('gate').hidden=true;return showMe()}const{data:{user}}=await sb.auth.getUser();pf=null;{const ss=(await sb.auth.getSession()).data.session;tok=ss?ss.access_token:''}
  if(user){const r=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();pf=r.data;
   if(!pf){const md=user.user_metadata||{},base=String(md.username||md.full_name||md.name||(user.email||'player').split('@')[0]).replace(/[^A-Za-z0-9_]/g,'').slice(0,10)||'player';
    for(let k=0;k<6&&!pf;k++){const u=(k?base+R(10,9999):base).slice(0,14),q=await sb.from('profiles').insert({id:user.id,username:u}).select().single();if(!q.error)pf=q.data}}}
@@ -275,14 +275,14 @@ $('gfp').onclick=async()=>{const e=$('gem').value.trim();if(!sb)return;if(!/^\S+
  const r=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin});$('gmsg').textContent=r.error?r.error.message:'If that email has an account, a reset link is on its way.'};
 $('gsv').onclick=async()=>{const p=$('gnp').value;if(p.length<6)return $('gmsg').textContent='Use 6 or more characters.';const r=await sb.auth.updateUser({password:p});
  if(r.error)return $('gmsg').textContent=r.error.message;recov=0;$('gnew').hidden=true;$('gnp').value='';$('gmsg').textContent='Password changed!';loadProfile()};
-if(sb)sb.auth.onAuthStateChange(ev=>{if(ev=='PASSWORD_RECOVERY'){recov=1;$('gnew').hidden=false;$('gate').hidden=false}if(ev=='SIGNED_IN'||ev=='SIGNED_OUT')setTimeout(loadProfile,0)});
+if(sb)sb.auth.onAuthStateChange((ev,ss)=>{tok=ss?ss.access_token:'';if(ev=='PASSWORD_RECOVERY'){recov=1;$('gnew').hidden=false;$('gate').hidden=false}if(ev=='SIGNED_IN'||ev=='SIGNED_OUT')setTimeout(loadProfile,0)});
 $('li').onclick=async()=>{if(sb)await sb.auth.signOut();pf=null;showMe();loadProfile()};
 function wait(t){phase='wait';sel=null;hints=[];$('q').textContent=t;$('opts').innerHTML='';$('fb').textContent='';status(t)}
 function addChat(n,m){const d=document.createElement('div');d.textContent=n+': '+m;$('cl').appendChild(d);$('cl').scrollTop=1e5}
 function sendChat(){const m=$('ci').value.trim();if(!m||!ch)return;ch.send({type:'broadcast',event:'chat',payload:{n:myName(),m}});addChat('You',m);$('ci').value=''}
 function enter(side){disg=false;document.body.classList.remove('disg');mode='online';me=side;flip=side==-1;hist=[];mateShown=0;alienShown=0;resv='';msDone=0;tabs={w:0,b:0};ck.f=null;ck.fl=0;over=false;rated=0;sel=null;hints=[];sc={r:0,w:0};phase='wait';
  $('chat').hidden=false;$('cl').innerHTML='';lobbyMsg(pubGame?'Public lobby':'Game code: '+code);
- unsub=()=>{if(GR&&!GR.black&&GR.white==pf.id)sb.from('games').delete().eq('id',GR.id).then(()=>{});if(ch)sb.removeChannel(ch);ch=null;GR=null}}
+ unsub=()=>{forfeitNow();if(GR&&!GR.black&&GR.white==pf.id)sb.from('games').delete().eq('id',GR.id).then(()=>{});if(ch)sb.removeChannel(ch);ch=null;GR=null}}
 function listen(id){ch=sb.channel('g'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'games',filter:'id=eq.'+id},p=>{GR=p.new;gameUpdate(GR)})
  .on('broadcast',{event:'chat'},p=>addChat(p.payload.n,p.payload.m)).on('broadcast',{event:'req'},p=>hostReq(p.payload)).on('broadcast',{event:'drawreq'},p=>{const sd=ok=>{ch.send({type:'broadcast',event:'drawans',payload:{ok}});if(ok)status('Draw agreed.')};notify(p.payload.n+' offers a draw.',[['Accept',()=>sd(true)],['Decline',()=>sd(false)]],0)}).on('broadcast',{event:'drawans'},p=>{if(p.payload.ok)pushEnd('draw',0);else status('Draw declined.')})
  .subscribe(s=>{if(s=='SUBSCRIBED')sb.from('games').select('*').eq('id',id).single().then(r=>{if(r.data){GR=r.data;gameUpdate(GR)}})})}
@@ -304,9 +304,9 @@ function onGame(g){const rc0=B?B.filter(x=>x=='R'||x=='r').length:0;B=JSON.parse
  if(g.f&&(!hist.length||hist[hist.length-1].f!=g.f))hist.push({f:g.f,m:g.m});checkAlien();
  if(g.tw!=null){const o=me==1?'b':'w';tabs[o]=g[o=='w'?'tw':'tb']||0}if(g.black)oppName=(me==1?g.bn:g.wn)||'Opponent';if(g.tc!=null&&g.f!==ck.f){ck.m=g.tc;ck.i=g.inc||0;ck.on=g.tc>0;ck.inc=ck.i*1000;ck.w=g.wt;ck.b=g.bt;ck.t=Date.now();ck.f=g.f}
  if(g.black)lobbyMsg((g.wn||'?')+' ('+g.we+') vs '+(g.bn||'?')+' ('+g.be+')');
- if(g.res){over=true;phase='end';$('rb').hidden=false;termEv=g.res=='mate'?-10000:g.res=='stale'?0:null;if(g.res=='mate')mateAnim();resv=(g.res=='resign'||g.res=='time')?(g.winner==1?'1-0':'0-1'):g.res=='draw'||g.res=='insuf'?'1/2-1/2':'';
-  const t=g.res=='stale'?'Stalemate. It is a draw.':g.res=='insuf'?'Draw by insufficient material.':g.res=='draw'?'Draw agreed.':g.res=='time'?(g.winner==me?'Your opponent ran out of time. You win!':'You ran out of time.'):g.res=='resign'?(g.winner==me?'Your opponent resigned. You win!':'You resigned.'):(g.winner==me?'Checkmate! You win!':'Checkmate. Your opponent wins.');
-  if(!rated){rated=1;const e0=pf?pf.elo:0;sb.rpc('report_result',{gid:GR.id,win:(g.res=='mate'||g.res=='resign'||g.res=='time')?(g.winner==1?GR.white:GR.black):null}).then(async()=>{await loadProfile();if(pf)status(t+' Elo '+e0+' \u2192 '+pf.elo)})}
+ if(g.res){over=true;phase='end';$('rb').hidden=false;termEv=g.res=='mate'?-10000:g.res=='stale'?0:null;if(g.res=='mate')mateAnim();resv=(g.res=='resign'||g.res=='time'||g.res=='left')?(g.winner==1?'1-0':'0-1'):g.res=='draw'||g.res=='insuf'?'1/2-1/2':'';
+  const t=g.res=='stale'?'Stalemate. It is a draw.':g.res=='insuf'?'Draw by insufficient material.':g.res=='draw'?'Draw agreed.':g.res=='left'?(g.winner==me?'Your opponent left the game. You win!':'You left the game.'):g.res=='time'?(g.winner==me?'Your opponent ran out of time. You win!':'You ran out of time.'):g.res=='resign'?(g.winner==me?'Your opponent resigned. You win!':'You resigned.'):(g.winner==me?'Checkmate! You win!':'Checkmate. Your opponent wins.');
+  if(!rated){rated=1;const e0=pf?pf.elo:0;sb.rpc('report_result',{gid:GR.id,win:(g.res=='mate'||g.res=='resign'||g.res=='time'||g.res=='left')?(g.winner==1?GR.white:GR.black):null}).then(async()=>{await loadProfile();if(pf)status(t+' Elo '+e0+' \u2192 '+pf.elo)})}
   status(t);$('q').textContent=t;$('opts').innerHTML='';$('fb').textContent='';draw();return}
  if(!g.black){wait(g.pub?'Waiting for a player to join your lobby\u2026':'Waiting for a friend. Share the code '+code+'.');draw();return}
  if((g.turn=='w'?1:-1)==me){if(phase=='wait'){ask();if(document.hidden)addNotif('Games and moves','It is your turn against '+oppName)}else draw()}else{wait('Opponent\u2019s turn\u2026');draw()}}
@@ -737,6 +737,15 @@ function carAct(a,v){const c=CAR;
  else if(a=='train'&&c){const k=v,s=c.st;s[k]=Math.min(99,s[k]+R(2,5)+(k=='sta'?3:0));if(k!='sta')s.sta=Math.max(0,s.sta-3);s.conf=Math.min(100,s.conf+1);c.log.unshift('Week '+c.wk+': trained '+k);c.wk++;nextOpp();svCar();pCareer()}
  else if(a=='reset'&&confirm('Start a new career? Your current one will be lost.')){CAR=null;svCar();localStorage.removeItem('mc_career');pCareer()}}
 $('gpb').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const[a,v]=b.dataset.c.split(':');carAct(a,v)});
+let tok='';
+const SANS=()=>hist.slice(1).map((h,i)=>sanAt(i+1)).join(' ');
+function forfeitNow(){if(mode!='online'||!GR||!GR.black||over||!tok)return;
+ const st={b:JSON.stringify(B),last,turn:STM==1?'w':'b',cr:CR,ep:EP,f:fen(),m:hist[hist.length-1].m,res:'left',winner:-me,tc:ck.m,inc:ck.i,wt:ck.w,bt:ck.b,san:SANS()};
+ fetch(SB_URL+'/rest/v1/games?id=eq.'+GR.id,{method:'PATCH',keepalive:true,headers:{apikey:SB_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({state:st,status:'done'})}).catch(()=>{});over=true}
+window.addEventListener('pagehide',()=>{
+ if(mode=='online'&&GR&&!GR.black&&pf&&GR.white==pf.id&&tok){fetch(SB_URL+'/rest/v1/games?id=eq.'+GR.id+'&black=is.null',{method:'DELETE',keepalive:true,headers:{apikey:SB_KEY,Authorization:'Bearer '+tok}}).catch(()=>{});return}
+ if(mode=='online')forfeitNow();
+ else if(mode=='bot'&&!over&&hist.length>2&&!msDone){msDone=1;resv=me==1?'0-1':'1-0';try{statEnd(false,false);if(cm)carResult(false,false)}catch(e){}}});
 $('mk').onclick=create;$('jn').onclick=join;
 
 init();
