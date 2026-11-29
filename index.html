@@ -90,6 +90,7 @@ aside{width:min(92vw,400px);display:flex;flex-direction:column;gap:12px}
 #fo,#sm{position:fixed;z-index:45;background:#1d1c1a;color:#fff;border-radius:8px;padding:6px;min-width:230px;max-height:92vh;overflow:auto;box-shadow:0 8px 28px rgba(0,0,0,.5)}#fo hr{border:0;border-top:1px solid #3a3835;margin:6px 0}.fi{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:6px;cursor:pointer;font-weight:600}.fi:hover{background:#2f2d2a}.fi .ic{width:24px;text-align:center}
 #gp input,#gp select{font:inherit;background:#0b0e14;color:#fff;border:1px solid #3a4254;padding:8px;border-radius:6px}#gp h3{margin:12px 0 4px}.pr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #1f2634}.pr.sel{color:#81b64c}.mut{color:#9aa3b5}.sg{display:grid;grid-template-columns:200px 1fr;gap:20px}@media(max-width:700px){.sg{grid-template-columns:1fr}}
 #ph{width:var(--s);background:var(--card);border:2px solid var(--dk);border-radius:10px;padding:8px 12px;margin-bottom:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.nocoord .co{display:none}.nohint .sq.hint::before{display:none}body.rm *{animation:none!important;transition:none!important}body.hc .sq.l{background:#fff!important}body.hc .sq.d{background:#2b2b2b!important}
+.bar{display:inline-block;background:#222;height:8px;border-radius:4px;width:120px}.bar i{display:block;height:100%;background:#81b64c;border-radius:4px}
 </style></head><body>
 <nav id="top" aria-label="Subjects"><span class="on">Chess</span><a href="https://www.deltamath.com" target="_blank" rel="noopener">Maths</a><details class="dd"><summary>English</summary><div><a href="https://www.ixl.com" target="_blank" rel="noopener" onclick="this.closest('details').open=false">IXL</a><a href="https://morphologymash.com/practice?name=Starter%3A%20un-%2C%20re-%2C%20-ful%2C%20-less&amp;type=build&amp;bank=un%2Cre%2Ckind%2Chelp%2Ccare%2Chope%2Cuse%2Cfear%2Cjoy%2Cthank%2Cplay%2Cread%2Cwrite%2Cfair%2Csafe%2Ctie%2Clock%2Cpack%2Ccover%2Cheat%2Cbuild%2Cful%2Cless%2Cness%2Cly%2Cer%2Ca%2Cab&amp;types=1&amp;fb=now&amp;qlim=0&amp;tsec=0" target="_blank" rel="noopener" onclick="this.closest('details').open=false">Morphology Mash</a></div></details><a href="https://classroom.google.com/u/0/h" target="_blank" rel="noopener">Computing</a><button id="lb">Learn</button><button id="frb">Friends<span id="fbd"></span></button><button id="awb">🏆 Awards</button><span id="cl2"></span><button id="cu">+ Custom</button></nav>
 <h1>Chess</h1>
@@ -233,7 +234,7 @@ function answer(btn,t){if(phase!='q')return;const bs=[...$('opts').children];bs.
  else{sc.w++;btn.classList.add('no');bs.find(b=>b.textContent==cur.c).classList.add('ok');phase='ai';
   $('fb').textContent='Not quite. The answer was '+cur.c+'. You skip this turn.';if(online()){status('Turn passed to your opponent.');setTimeout(pushPass,1100)}else{status(thk());setTimeout(aiMove,1100)}}
  draw()}
-function finish(side){const o=legal(B,side);if(o.length)return false;
+function finish(side){if(insuff()){over=true;phase='end';termEv=null;resv='1/2-1/2';$('rb').hidden=false;status('Draw by insufficient material.');$('q').textContent='Draw by insufficient material.';return true}const o=legal(B,side);if(o.length)return false;
  over=true;phase='end';termEv=inCheck(B,side)?-10000:0;if(inCheck(B,side))mateAnim();$('rb').hidden=false;status(inCheck(B,side)?(side==-me?'Checkmate! You win!':online()?'Checkmate. Your opponent wins.':(disg?'Checkmate. Your opponent wins.':'Checkmate. The AI wins.')):'Stalemate. It is a draw.');return true}
 
 function status(t){$('status').textContent=t}
@@ -303,14 +304,14 @@ function onGame(g){const rc0=B?B.filter(x=>x=='R'||x=='r').length:0;B=JSON.parse
  if(g.f&&(!hist.length||hist[hist.length-1].f!=g.f))hist.push({f:g.f,m:g.m});checkAlien();
  if(g.tw!=null){const o=me==1?'b':'w';tabs[o]=g[o=='w'?'tw':'tb']||0}if(g.black)oppName=(me==1?g.bn:g.wn)||'Opponent';if(g.tc!=null&&g.f!==ck.f){ck.m=g.tc;ck.i=g.inc||0;ck.on=g.tc>0;ck.inc=ck.i*1000;ck.w=g.wt;ck.b=g.bt;ck.t=Date.now();ck.f=g.f}
  if(g.black)lobbyMsg((g.wn||'?')+' ('+g.we+') vs '+(g.bn||'?')+' ('+g.be+')');
- if(g.res){over=true;phase='end';$('rb').hidden=false;termEv=g.res=='mate'?-10000:g.res=='stale'?0:null;if(g.res=='mate')mateAnim();resv=(g.res=='resign'||g.res=='time')?(g.winner==1?'1-0':'0-1'):g.res=='draw'?'1/2-1/2':'';
-  const t=g.res=='stale'?'Stalemate. It is a draw.':g.res=='draw'?'Draw agreed.':g.res=='time'?(g.winner==me?'Your opponent ran out of time. You win!':'You ran out of time.'):g.res=='resign'?(g.winner==me?'Your opponent resigned. You win!':'You resigned.'):(g.winner==me?'Checkmate! You win!':'Checkmate. Your opponent wins.');
+ if(g.res){over=true;phase='end';$('rb').hidden=false;termEv=g.res=='mate'?-10000:g.res=='stale'?0:null;if(g.res=='mate')mateAnim();resv=(g.res=='resign'||g.res=='time')?(g.winner==1?'1-0':'0-1'):g.res=='draw'||g.res=='insuf'?'1/2-1/2':'';
+  const t=g.res=='stale'?'Stalemate. It is a draw.':g.res=='insuf'?'Draw by insufficient material.':g.res=='draw'?'Draw agreed.':g.res=='time'?(g.winner==me?'Your opponent ran out of time. You win!':'You ran out of time.'):g.res=='resign'?(g.winner==me?'Your opponent resigned. You win!':'You resigned.'):(g.winner==me?'Checkmate! You win!':'Checkmate. Your opponent wins.');
   if(!rated){rated=1;const e0=pf?pf.elo:0;sb.rpc('report_result',{gid:GR.id,win:(g.res=='mate'||g.res=='resign'||g.res=='time')?(g.winner==1?GR.white:GR.black):null}).then(async()=>{await loadProfile();if(pf)status(t+' Elo '+e0+' \u2192 '+pf.elo)})}
   status(t);$('q').textContent=t;$('opts').innerHTML='';$('fb').textContent='';draw();return}
  if(!g.black){wait(g.pub?'Waiting for a player to join your lobby\u2026':'Waiting for a friend. Share the code '+code+'.');draw();return}
  if((g.turn=='w'?1:-1)==me){if(phase=='wait'){ask();if(document.hidden)addNotif('Games and moves','It is your turn against '+oppName)}else draw()}else{wait('Opponent\u2019s turn\u2026');draw()}}
 async function push(e){const st={b:JSON.stringify(B),last,turn:me==1?'b':'w',cr:CR,ep:EP,f:fen(),m:hist[hist.length-1].m,res:'',winner:0,tc:ck.m,inc:ck.i,wt:ck.w,bt:ck.b,tw:tabs.w,tb:tabs.b,san:hist.slice(1).map((h,i)=>sanAt(i+1)).join(' ')};
- if(e){st.res=inCheck(B,-me)?'mate':'stale';st.winner=me}
+ if(e){st.res=insuff()?'insuf':inCheck(B,-me)?'mate':'stale';st.winner=me}
  const r=await sb.from('games').update({state:st,status:e?'done':'playing'}).eq('id',GR.id);
  if(r.error)status('Move failed to send. Check your connection.');else{GR.state=st;gameUpdate(GR)}}
 function pushPass(){}
@@ -415,7 +416,9 @@ function sanOf(f,u){const sv=[B,CR,EP,STM],o=parseFen(f);B=o.b;CR=o.c;EP=o.e;STM
 const sanAt=k=>hist[k].s||(hist[k].s=sanOf(hist[k-1].f,hist[k].m));
 function renderML(){try{let h='',n=0;for(let k=1;k<hist.length;k++){const w=hist[k-1].f.split(' ')[1]=='w';if(w)h+='<span class="mn">'+(++n)+'.</span>';h+='<b class="mv'+((vw==null?hist.length-1:vw)==k?' cur':'')+'" data-k="'+k+'">'+sanAt(k)+'</b>'}$('ml').innerHTML=h;$('ml').scrollTop=1e5}catch(e){}}
 $('ml').onclick=e=>{const k=e.target.dataset.k;if(k!=null){vw=+k>=hist.length-1?null:+k;draw()}};
-function result(){if(resv)return resv;const L=legal(B,STM);return L.length?'*':inCheck(B,STM)?(STM==1?'0-1':'1-0'):'1/2-1/2'}
+function insuff(){const p=B.filter(x=>x&&x.toLowerCase()!='k');if(!p.length)return true;if(p.some(x=>'pqrPQR'.includes(x)))return false;if(p.length==1)return true;
+ if(p.every(x=>x.toLowerCase()=='b')){const c=new Set();B.forEach((x,i)=>{if(x&&x.toLowerCase()=='b')c.add(((i>>3)+(i&7))&1)});return c.size==1}return false}
+function result(){if(resv)return resv;if(insuff())return'1/2-1/2';const L=legal(B,STM);return L.length?'*':inCheck(B,STM)?(STM==1?'0-1':'1-0'):'1/2-1/2'}
 function pgn(){let m='';const r=result();for(let k=1;k<hist.length;k++){const w=hist[k-1].f.split(' ')[1]=='w';if(w)m+=Math.ceil(k/2)+'. ';else if(k==1)m+='1... ';m+=sanAt(k)+' '}
  return '[Event "Casual game"]\n[Date "'+new Date().toISOString().slice(0,10).replace(/-/g,'.')+'"]\n[White "'+(me==1?myName():'Opponent')+'"]\n[Black "'+(me==1?'Opponent':myName())+'"]\n[Result "'+r+'"]\n\n'+m+r}
 function loadPgn(x){if(online())return'PGN loading works in bot games only.';
@@ -505,12 +508,12 @@ const fm=ms=>{ms=Math.max(0,ms);return ms<10000?(ms/1000).toFixed(1):Math.floor(
 function ckStart(m,i){ck={m,i,on:m>0,w:m*6e4,b:m*6e4,inc:i*1000,t:Date.now(),f:null,fl:0}}
 function ckMove(mv){if(!ck.on||loading)return;const n=Date.now();if(hist.length>1){const k=mv==1?'w':'b';ck[k]=Math.max(0,ck[k]-(n-ck.t))+ck.inc}ck.t=n}
 function flag(s){if(over||ck.fl)return;ck.fl=1;if(online()){pushEnd('time',-s);return}over=true;phase='end';termEv=null;resv=s==1?'0-1':'1-0';const t=s==me?'You ran out of time.':'Your opponent ran out of time. You win!';status(t);$('q').textContent=t;$('opts').innerHTML='';$('rb').hidden=false;draw()}
-function ckDraw(){$('pn1').textContent=oppName;$('pn2').textContent=mode=='spec'?specW:myName();$('c1').hidden=$('c2').hidden=!ck.on;if(!ck.on)return;
+function ckDraw(){$('pn1').textContent=oppName;$('pn2').textContent=mode=='spec'?specW:cm?CAR.name:myName();$('c1').hidden=$('c2').hidden=!ck.on;if(!ck.on)return;
  const run=!over&&hist.length>1,cur=s=>(s==1?ck.w:ck.b)-(run&&STM==s?Date.now()-ck.t:0),a=cur(-me),b=cur(me);
  $('c1').textContent=fm(a);$('c2').textContent=fm(b);$('c1').className='ck'+(run&&STM==-me?' on':'')+(a<2e4?' low':'');$('c2').className='ck'+(run&&STM==me?' on':'')+(b<2e4?' low':'');
  if(run&&mode!='spec'&&cur(STM)<=0)flag(STM)}
 setInterval(ckDraw,200);
-function newBotGame(o){if(!o.keep)setTC();disg=!!o.disg;document.body.classList.toggle('disg',disg);coachGame=!!o.coach;ceSaid=0;oppName=o.name||'Computer';if(o.lv)$('lvl').value=String(o.lv);if(o.col!=null)$('col').value=o.col;init();$('cm').hidden=!coachGame;if(coachGame)coachMsg(CO[coach].i)}
+function newBotGame(o){if(!o.career)cm=null;if(!o.keep)setTC();disg=!!o.disg;document.body.classList.toggle('disg',disg);coachGame=!!o.coach;ceSaid=0;oppName=o.name||'Computer';if(o.lv)$('lvl').value=String(o.lv);if(o.col!=null)$('col').value=o.col;init();$('cm').hidden=!coachGame;if(coachGame)coachMsg(CO[coach].i)}
 $('new').onclick=()=>newBotGame({keep:1});
 $('lvl2').innerHTML=$('lvl').innerHTML;
 $('pl').onclick=()=>{$('pm').hidden=false};$('pmx').onclick=()=>{$('pm').hidden=true};
@@ -566,7 +569,7 @@ const msKey=()=>'mc_ms_'+(pf?pf.id:'guest'),msGet=()=>{try{return JSON.parse(loc
 function ms(id,def){if(def&&!MS[id]){MS[id]=def;try{const x=JSON.parse(localStorage.getItem('mc_msx')||'{}');x[id]=def;localStorage.setItem('mc_msx',JSON.stringify(x))}catch(e){}}if(!MS[id])return;const g=msGet();if(g[id])return;addNotif('Fair play and account','Milestone unlocked: '+MS[id][0]);g[id]=new Date().toISOString().slice(0,10);try{localStorage.setItem(msKey(),JSON.stringify(g))}catch(e){}notify('\ud83c\udfc6 Milestone: '+MS[id][0],[['Print certificate',()=>printCert(id)]],10000)}
 function msElo(){if(!pf)return;[200,300,500,1000].forEach(n=>{if(pf.elo>=n)ms('elo'+n)})}
 function msPlay(i,j){if(loading||STM!=me)return;const p=B[i],t=p.toLowerCase();if(t=='k'&&Math.abs(j-i)==2)ms('castle');if(t=='p'&&!B[j]&&(i&7)!=(j&7))ms('ep');if(t=='p'&&(j<8||j>55))ms('promo')}
-function msEnd(){const r=result(),w=(r=='1-0'&&me==1)||(r=='0-1'&&me==-1),d=r=='1/2-1/2',k='mc_streak',s=+(localStorage.getItem(k)||0);ms('game');statEnd(w,d);
+function msEnd(){const r=result(),w=(r=='1-0'&&me==1)||(r=='0-1'&&me==-1),d=r=='1/2-1/2',k='mc_streak',s=+(localStorage.getItem(k)||0);ms('game');statEnd(w,d);if(cm)carResult(w,d);
  if(w){ms('win');if(online()||disg)ms('onlinewin');if(!resv&&legal(B,STM).length==0&&inCheck(B,STM))ms('mate');
   if(mode=='bot'&&!disg){const lv=+$('lvl').value;if(lv>=10)ms('beat10');if(lv==23)ms('beat23');if(coachGame)ms('beatcoach')}
   localStorage.setItem(k,s+1);if(s+1>=3)ms('streak3')}else if(d)ms('draw');else if(r!='*')localStorage.setItem(k,0)}
@@ -592,7 +595,7 @@ function addNotif(c,t){if(SET['n_'+c]===false)return;NF.unshift({c,t,d:Date.now(
 const MENU=[['Play','\u265f',[['Play Online','\u26a1','p:on'],['Play Bots','\ud83d\udda5','p:bt'],['Play Coach','\ud83c\udf93','p:co'],'-',['Stats','\ud83d\udcca','stats'],['Tournaments','\ud83c\udfc5','soon'],['Variants','\ud83c\udfb2','soon'],['Game History','\ud83d\udcdc','hist']]],
  ['Puzzles','\ud83e\udde9',[['Puzzles','\ud83e\udde9','puz'],['Daily Puzzle','\ud83d\udcc5','daily'],['Puzzle Rush','\u26a1','rush'],['Puzzle Battle','\u2694','soon'],['Custom Puzzles','\ud83d\udcd6','custom']]],
  ['Learn','\ud83c\udf93',[['Lessons','\ud83c\udf93','lessons'],['Play Coach','\ud83e\uddd1\u200d\ud83c\udfeb','p:co'],['Openings','\ud83d\udcda','open']]],
- ['Spectate','\ud83d\udc41',[],0,'spec'],['More'],
+ ['Spectate','\ud83d\udc41',[],0,'spec'],['Career','\ud83d\udcbc',[],0,'career'],['More'],
  ['Train','\ud83c\udfcb',[['Courses','\ud83d\udcd6','lessons'],['Analysis','\ud83d\udd0d','pgn'],['Classroom','\ud83c\udfeb','soon'],['Endgames','\u265a','lessons'],['Practice','\ud83c\udfaf','puz'],['Aimchess','\u267e','soon']],1],
  ['Watch','\ud83d\udc40',[['Events','\ud83c\udfc6','soon'],['ChessTV','\ud83d\udcfa','soon'],['Streamers','\ud83c\udf99','soon'],['Playing Now','\ud83d\udc51','spec']],1],
  ['Community','\ud83d\udc65',[['Friends','\ud83d\udc65','friends'],['Clubs','\ud83c\udff0','soon'],['Members','\ud83c\udf0d','board'],['Coaches','\ud83e\uddd1\u200d\ud83c\udfeb','lessons'],'-',['Top Players','\ud83d\udc51','board'],['Chess Ratings','\ud83d\udcc8','board'],['Leaderboards','\ud83c\udfc6','board'],'-',['Chess Today','\ud83d\udce1','soon'],['News','\ud83d\udcf0','soon'],['Articles','\ud83d\udcc4','soon'],['Blogs','\u270f','soon'],['Forums','\ud83d\udcac','soon']],1],
@@ -615,7 +618,7 @@ function act(a){$('fo').hidden=true;const[k,v]=a.split(':');
   open:()=>gp('Openings',OPEN.map((x,i)=>'<div class="pr"><span><b>'+esc(x[0])+'</b><br><small>'+x[1]+'</small></span><button data-a="open" data-v="'+i+'">Play it</button></div>').join('')),
   notifs:pNotifs,inbox:pInbox,settings:()=>pSettings(),spec:pSpec,daily:startDaily,puz:()=>startPuzzle(pick(PZS)),rush:()=>startPuzzle(pick(PZS),{rush:{end:Date.now()+18e4,score:0,strikes:0}}),
   custom:()=>{const f=prompt('Paste a FEN to play from:');if(f){newBotGame({keep:1,col:'1'});loadFen(f)}},custom2:pLinks,lessons:()=>$('lb').click(),friends:()=>$('frb').click(),awards:()=>$('awb').click(),pgn:()=>$('pp').click(),vision:()=>$('ct').click(),tools:()=>{$('pm').hidden=false},
-  profile:()=>pSettings('Profile'),maths:()=>o('https://www.deltamath.com'),english:()=>o('https://www.ixl.com'),computing:()=>o('https://classroom.google.com/u/0/h'),help:pHelp,sbcust:pSbCust,search:pSearch};
+  profile:()=>pSettings('Profile'),maths:()=>o('https://www.deltamath.com'),english:()=>o('https://www.ixl.com'),computing:()=>o('https://classroom.google.com/u/0/h'),help:pHelp,sbcust:pSbCust,search:pSearch,career:pCareer};
  (M[k]||(()=>notify('That page is coming soon!',[],3000)))()}
 const pick=a=>a[R(0,a.length-1)];
 function pStats(){const s=JSON.parse(localStorage.getItem('mc_stats')||'{}'),g=s.g||0,w=s.w||0;gp('Stats',pr('Games played',g)+pr('Wins',w)+pr('Losses',s.l||0)+pr('Draws',s.d||0)+pr('Win rate',(g?Math.round(w*100/g):0)+'%')+pr('Elo',pf?pf.elo:'-')+pr('Win streak',localStorage.getItem('mc_streak')||0))}
@@ -695,6 +698,45 @@ function specUpd(r){const g=r.state||{};B=JSON.parse(g.b);CR=g.cr==null?'KQkq':g
  if(g.tc!=null){ck.on=g.tc>0;ck.inc=(g.inc||0)*1000;ck.w=g.wt;ck.b=g.bt;ck.t=Date.now()}else ck.on=0;
  status(g.res?'Game over ('+(g.res=='mate'?'checkmate':g.res)+')':(STM==1?'White':'Black')+' to move.');draw();$('ml').textContent=g.san||''}
 buildSb();applySet();
+let CAR=(()=>{try{return JSON.parse(localStorage.getItem('mc_career'))}catch(e){return null}})(),cm=null,cSetup='play';
+const FAM='Magnus Carlsen|NO|23;Garry Kasparov|RU|23;Bobby Fischer|US|22;Anatoly Karpov|RU|22;Viswanathan Anand|IN|22;Vladimir Kramnik|RU|22;Hikaru Nakamura|US|22;Fabiano Caruana|US|22;Ding Liren|CN|22;Gukesh Dommaraju|IN|22;Ian Nepomniachtchi|RU|21;Alireza Firouzja|FR|21;Wesley So|US|21;Levon Aronian|AM|21;Maxime Vachier-Lagrave|FR|21;Anish Giri|NL|21;Shakhriyar Mamedyarov|AZ|21;Teimour Radjabov|AZ|20;Veselin Topalov|BG|21;Peter Svidler|RU|20;Boris Gelfand|IL|20;Vassily Ivanchuk|UA|21;Alexander Grischuk|RU|20;Sergey Karjakin|RU|21;Pentala Harikrishna|IN|20;Arjun Erigaisi|IN|21;Praggnanandhaa Rameshbabu|IN|21;Nodirbek Abdusattorov|UZ|21;Jan-Krzysztof Duda|PL|20;Richard Rapport|HU|20;Vincent Keymer|DE|20;Leinier Dominguez|US|20;Judit Polgar|HU|21;Hou Yifan|CN|21;Ju Wenjun|CN|20;Humpy Koneru|IN|20;Anna Muzychuk|UA|19;Alexandra Kosteniuk|RU|18;Susan Polgar|US|19;Nona Gaprindashvili|GE|18;Maia Chiburdanidze|GE|18;Tan Zhongyi|CN|19;Paul Morphy|US|20;Wilhelm Steinitz|AT|19;Emanuel Lasker|DE|21;Jose Raul Capablanca|CU|22;Alexander Alekhine|FR|22;Max Euwe|NL|20;Mikhail Botvinnik|RU|21;Vasily Smyslov|RU|21;Mikhail Tal|LV|22;Tigran Petrosian|AM|21;Boris Spassky|RU|22;Aron Nimzowitsch|LV|20;Akiba Rubinstein|PL|20;Siegbert Tarrasch|DE|19;Paul Keres|EE|21;David Bronstein|UA|21;Viktor Korchnoi|CH|21;Bent Larsen|DK|20;Mikhail Chigorin|RU|19;Rudolf Spielmann|AT|19;Savielly Tartakower|PL|19;Richard Reti|CZ|19;Frank Marshall|US|18;Harry Pillsbury|US|18;Samuel Reshevsky|US|19;Reuben Fine|US|19;Mark Taimanov|RU|19;Efim Geller|UA|20;Lev Polugaevsky|RU|20;Ulf Andersson|SE|20;Jan Timman|NL|20;Nigel Short|GB|20;Michael Adams|GB|20;Alexei Shirov|LV|21;Vladimir Akopian|AM|19;Ruslan Ponomariov|UA|20;Rustam Kasimdzhanov|UZ|20;Alexander Morozevich|RU|20;Peter Leko|HU|21;Wei Yi|CN|20;Yu Yangyi|CN|20;Bu Xiangzhi|CN|20;Ray Robson|US|19;Sam Shankland|US|19;Nihal Sarin|IN|20;Andrey Esipenko|RU|20;Daniil Dubov|RU|20;Vladislav Artemiev|RU|20;Parham Maghsoodloo|IR|20;Gata Kamsky|US|20;Yasser Seirawan|US|19;Levy Rozman|US|17;Anna Cramling|SE|15;Eric Rosen|US|16;Ben Finegold|US|18;Julio Granda Zuniga|PE|19;Vladimir Fedoseev|RU|20;Raunak Sadhwani|IN|18;Abhimanyu Mishra|US|19;Javokhir Sindarov|UZ|20;Bassem Amin|EG|19;Anton Korobov|UA|19;Evgeny Bareev|RU|20;Kateryna Lagno|RU|20;Alexandra Goryachkina|RU|20;Mariya Muzychuk|UA|19'.split(';').map(x=>{const[n,c,l]=x.split('|');return{n,c,l:+l}});
+const flg=c=>c.toUpperCase().replace(/./g,ch=>String.fromCodePoint(127397+ch.charCodeAt())),
+ FN=['Alex','Sam','Mia','Leo','Nina','Omar','Tess','Ravi','Zoe','Ivan','Lena','Kai','Ana','Luca','Maya','Eli'],LN=['Petrov','Smith','Chen','Kumar','Garcia','Novak','Silva','Haddad','Larsen','Okafor','Tanaka','Rossi','Ivanova','Costa','Murphy','Khan'],CC=['US','GB','IN','CN','DE','FR','ES','BR','PL','NG','JP','IT','TR','EG','MX','CA'],
+ rn=()=>pick(FN)+' '+pick(LN),lvOf=r=>Math.max(1,Math.min(23,Math.round((r-500)/100))),
+ tierOf=r=>r<800?'Beginner':r<1200?'Club Player':r<1600?'Regional Player':r<2000?'Candidate Master':r<2300?'FIDE Master':r<2500?'International Master':r<2700?'Grandmaster':'Super Grandmaster',
+ svCar=()=>{try{localStorage.setItem('mc_career',JSON.stringify(CAR))}catch(e){}},bar=v=>'<span class="bar"><i style="width:'+v+'%"></i></span>';
+function nextOpp(){const c=CAR;c.ev='Match '+c.wk;let r=Math.max(500,Math.min(2900,c.R+R(-120,150)));
+ if(c.R>=2700&&c.wk%10==0){c.ev='World Championship Match';const f=FAM.filter(x=>x.l>=22&&x.n!=c.name);const p=pick(f);c.opp={n:p.n,c:p.c,r:2800+R(0,60)};return}
+ const lv=lvOf(r);let p=null;if(lv>=16){const f=FAM.filter(x=>Math.abs(x.l-lv)<=1&&x.n!=c.name);if(f.length)p=pick(f)}
+ c.opp=p?{n:p.n,c:p.c,r:Math.min(2900,500+p.l*100)}:{n:rn(),c:pick(CC),r}}
+function carStart(mode,p){const r=p.real?Math.min(2800,500+p.l*100):p.r,b=Math.max(10,Math.min(95,Math.round((r-400)/26))),j=()=>Math.max(5,Math.min(99,b+R(-4,4)));
+ CAR={mode,name:p.n,cc:p.c,real:!!p.real,R:r,w:0,d:0,l:0,wk:1,log:[],tier:tierOf(r),st:{tac:j(),opn:j(),end:j(),sta:80,conf:60}};nextOpp();svCar();pCareer()}
+function pCareer(){if(!CAR)return gp('Career mode','<p>Choose how you want to play your career.</p><div class="pr"><span><b>Play as a player</b><br><small class="mut">You play their games and climb from club chess all the way to the world championship.</small></span><button data-c="mode:play">Choose</button></div><div class="pr"><span><b>Coach a player</b><br><small class="mut">Train them, simulate their games, or play their key games yourself.</small></span><button data-c="mode:coach">Choose</button></div>');
+ const c=CAR,o=c.opp,s=c.st,ch=c.mode=='coach';
+ gp('Career: '+(ch?'coaching ':'playing as ')+c.name,'<div class="pr"><span><b>'+flg(c.cc)+' '+esc(c.name)+'</b> ('+tierOf(c.R)+')</span><b>Rating '+c.R+'</b></div><div class="pr"><span>Week '+c.wk+(c.real?' | real player':' | made-up player')+'</span><b>W '+c.w+' / D '+c.d+' / L '+c.l+'</b></div>'
+ +(ch?['tac:Tactics','opn:Openings','end:Endgames','sta:Stamina','conf:Confidence'].map(x=>{const[k,n]=x.split(':');return'<div class="pr"><span>'+n+'</span>'+bar(s[k])+'<button data-c="train:'+k+'">Train</button></div>'}).join(''):'')
+ +'<h3>Next: '+esc(c.ev)+'</h3><div class="pr"><span>'+flg(o.c)+' '+esc(o.n)+' (rating '+o.r+', level '+lvOf(o.r)+')</span><span><button data-c="play">'+(ch?'Play it yourself':'Play match')+'</button>'+(ch?' <button data-c="sim">Simulate</button>':'')+'</span></div>'
+ +'<h3>Recent results</h3>'+(c.log.slice(0,6).map(x=>'<div class="pr"><span>'+esc(x)+'</span></div>').join('')||'<p class="mut">No games yet.</p>')+'<p><button data-c="reset">Start a new career</button></p>')}
+function careerApply(w,d,o){const c=CAR,E=1/(1+10**((o.r-c.R)/400)),S=w?1:d?.5:0,dr=Math.round(32*(S-E)),old=tierOf(c.R);c.R=Math.max(400,c.R+dr);w?c.w++:d?c.d++:c.l++;
+ c.log.unshift('Week '+c.wk+': '+(w?'Won':d?'Drew':'Lost')+' vs '+o.n+' ('+(dr>=0?'+':'')+dr+')');c.log=c.log.slice(0,30);const ev=c.ev;c.wk++;
+ if(w)ms('carwin',['Career Win','Won a game in Career Mode.']);const nt=tierOf(c.R);if(nt!=old&&c.R>0&&dr>0){ms('tier_'+nt.replace(/ /g,''),['Career: '+nt,c.name+' reached the rank of '+nt+'.']);notify('New rank: '+nt+'!',[],5000)}
+ if(w&&ev=='World Championship Match')ms('carwc',['World Champion',c.name+' won the World Championship!']);
+ nextOpp();svCar();notify((w?'Won':d?'Drew':'Lost')+' vs '+o.n+'. Rating '+c.R+' ('+(dr>=0?'+':'')+dr+')',[],5000)}
+function carResult(w,d){const o=cm.o;cm=null;careerApply(w,d,o)}
+function carSim(){const c=CAR,s=c.st,o=c.opp,base=Math.round((c.R-400)/26),P=c.R+((s.tac+s.opn+s.end)/3-base)*8+(s.conf-60)*2+(s.sta<30?-100:0),pw=1/(1+10**((o.r-P)/400)),x=Math.random(),w=x<pw-.06,d=!w&&x<pw+.06;
+ s.sta=Math.max(0,s.sta-5);s.conf=Math.max(0,Math.min(100,s.conf+(w?3:d?0:-3)));careerApply(w,d,o);pCareer()}
+function carAct(a,v){const c=CAR;
+ if(a=='mode'){cSetup=v;gp('Career: choose a player','<div class="pr"><span><b>A real player</b><br><small class="mut">Pick from 100+ famous players. Their strength is approximate.</small></span><button data-c="real">Choose</button></div><div class="pr"><span><b>A made-up player</b><br><small class="mut">Create your own, or get a random one.</small></span><button data-c="made">Choose</button></div>')}
+ else if(a=='real'){gp('Pick a real player','<input id="cfs" placeholder="Search players\u2026" style="width:100%"><div id="cfl" style="max-height:55vh;overflow:auto"></div>');const r=()=>{const q=$('cfs').value.toLowerCase();$('cfl').innerHTML=FAM.map((x,i)=>[x,i]).filter(([x])=>x.n.toLowerCase().includes(q)).map(([x,i])=>'<div class="pr" style="cursor:pointer" data-c="pick:'+i+'"><span>'+flg(x.c)+' '+esc(x.n)+'</span><small class="mut">Level '+x.l+'</small></div>').join('')};$('cfs').oninput=r;r()}
+ else if(a=='made'){gp('Create a player','<p><input id="cnm" placeholder="Player name" maxlength="24" value="'+esc(rn())+'"> <button data-c="rand">Random name</button></p><p>Starting level: <select id="cst"><option value="900">Beginner</option><option value="1300" selected>Club player</option><option value="1700">Regional player</option><option value="2100">Strong master</option></select></p><button data-c="create">Start career</button>')}
+ else if(a=='rand')$('cnm').value=rn();
+ else if(a=='create')carStart(cSetup,{n:$('cnm').value.trim().slice(0,24)||rn(),c:pick(CC),r:+$('cst').value});
+ else if(a=='pick'){const p=FAM[+v];carStart(cSetup,{real:1,n:p.n,c:p.c,l:p.l})}
+ else if(a=='play'&&c){const o=c.opp;$('gp').hidden=true;newBotGame({lv:lvOf(o.r),name:o.n,col:'0',keep:1,career:1});cm={o};lobbyMsg(c.name+' vs '+o.n+' ('+o.r+')')}
+ else if(a=='sim'&&c)carSim();
+ else if(a=='train'&&c){const k=v,s=c.st;s[k]=Math.min(99,s[k]+R(2,5)+(k=='sta'?3:0));if(k!='sta')s.sta=Math.max(0,s.sta-3);s.conf=Math.min(100,s.conf+1);c.log.unshift('Week '+c.wk+': trained '+k);c.wk++;nextOpp();svCar();pCareer()}
+ else if(a=='reset'&&confirm('Start a new career? Your current one will be lost.')){CAR=null;svCar();localStorage.removeItem('mc_career');pCareer()}}
+$('gpb').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const[a,v]=b.dataset.c.split(':');carAct(a,v)});
 $('mk').onclick=create;$('jn').onclick=join;
 
 init();
